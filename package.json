@@ -1,0 +1,348 @@
+{
+	"name": "cf-pilot",
+	"displayName": "CF Pilot",
+	"description": "Custom competitive programming extension for Antigravity IDE & VS Code: Competitive Companion import, local judge, Codeforces & CSES submit, root .cp-pilot lookup, and automatic rating-folder organization (800/..Unrated/).",
+	"version": "1.0.0",
+	"preview": false,
+	"publisher": "SharmaG88",
+	"author": {
+		"name": "SharmaG88"
+	},
+	"license": "MIT",
+	"icon": "media/icon.png",
+	"galleryBanner": {
+		"color": "#1E3A8A",
+		"theme": "dark"
+	},
+	"homepage": "https://github.com/SharmaG88/cf-pilot#readme",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/SharmaG88/cf-pilot.git"
+	},
+	"bugs": {
+		"url": "https://github.com/SharmaG88/cf-pilot/issues"
+	},
+	"engines": {
+		"vscode": "^1.90.0"
+	},
+	"categories": [
+		"Programming Languages",
+		"Testing",
+		"Education",
+		"Other"
+	],
+	"keywords": [
+		"competitive programming",
+		"codeforces",
+		"cses",
+		"atcoder",
+		"codechef",
+		"usaco",
+		"competitive companion",
+		"cph",
+		"judge",
+		"submit"
+	],
+	"activationEvents": [
+		"onStartupFinished"
+	],
+	"main": "./dist/extension.js",
+	"capabilities": {
+		"untrustedWorkspaces": {
+			"supported": "limited",
+			"description": "Running tests executes your code, so it is disabled in untrusted workspaces."
+		}
+	},
+	"contributes": {
+		"viewsContainers": {
+			"activitybar": [
+				{
+					"id": "cpPilot",
+					"title": "CF Pilot",
+					"icon": "media/activity.svg"
+				}
+			]
+		},
+		"views": {
+			"cpPilot": [
+				{
+					"type": "webview",
+					"id": "cpPilot.judge",
+					"name": "Judge"
+				},
+				{
+					"id": "cpPilot.csesProblems",
+					"name": "CSES Problems"
+				}
+			]
+		},
+		"commands": [
+			{
+				"command": "cpPilot.runTests",
+				"title": "Run Tests",
+				"category": "CF Pilot",
+				"icon": "$(play)"
+			},
+			{
+				"command": "cpPilot.stopTests",
+				"title": "Stop Tests",
+				"category": "CF Pilot",
+				"icon": "$(debug-stop)"
+			},
+			{
+				"command": "cpPilot.restartListener",
+				"title": "Restart Competitive Companion Listener",
+				"category": "CF Pilot"
+			},
+			{
+				"command": "cpPilot.submit",
+				"title": "Submit Solution",
+				"category": "CF Pilot",
+				"icon": "$(cloud-upload)"
+			},
+			{
+				"command": "cpPilot.codeforces.organizeNow",
+				"title": "Organize Codeforces by Rating",
+				"category": "CF Pilot",
+				"icon": "$(folder-library)"
+			},
+			{
+				"command": "cpPilot.cses.login",
+				"title": "Log In to CSES",
+				"category": "CF Pilot"
+			},
+			{
+				"command": "cpPilot.cses.logout",
+				"title": "Log Out of CSES",
+				"category": "CF Pilot"
+			},
+			{
+				"command": "cpPilot.cses.refreshProblems",
+				"title": "Refresh CSES Problems",
+				"category": "CF Pilot",
+				"icon": "$(refresh)"
+			},
+			{
+				"command": "cpPilot.cses.searchProblems",
+				"title": "Search CSES Problems",
+				"category": "CF Pilot",
+				"icon": "$(search)"
+			},
+			{
+				"command": "cpPilot.cses.clearSearch",
+				"title": "Clear CSES Search",
+				"category": "CF Pilot",
+				"icon": "$(clear-all)"
+			},
+			{
+				"command": "cpPilot.cses.hideSolved",
+				"title": "Hide Solved CSES Problems",
+				"category": "CF Pilot",
+				"icon": "$(eye-closed)"
+			},
+			{
+				"command": "cpPilot.cses.showSolved",
+				"title": "Show Solved CSES Problems",
+				"category": "CF Pilot",
+				"icon": "$(eye)"
+			},
+			{
+				"command": "cpPilot.cses.openProblem",
+				"title": "Open on CSES",
+				"category": "CF Pilot"
+			},
+			{
+				"command": "cpPilot.ai.explainFailure",
+				"title": "AI: Why Did This Test Fail?",
+				"category": "CF Pilot",
+				"icon": "$(sparkle)"
+			},
+			{
+				"command": "cpPilot.ai.stressTest",
+				"title": "AI: Stress Test Against a Brute Force",
+				"category": "CF Pilot"
+			},
+			{
+				"command": "cpPilot.ai.setClaudeKey",
+				"title": "AI: Set Claude API Key",
+				"category": "CF Pilot"
+			},
+			{
+				"command": "cpPilot.ai.clearClaudeKey",
+				"title": "AI: Remove Claude API Key",
+				"category": "CF Pilot"
+			}
+		],
+		"keybindings": [
+			{
+				"command": "cpPilot.runTests",
+				"key": "ctrl+alt+r",
+				"mac": "cmd+alt+r",
+				"when": "editorTextFocus"
+			}
+		],
+		"menus": {
+			"editor/title/run": [
+				{
+					"command": "cpPilot.runTests",
+					"when": "resourceExtname =~ /^\\.(cpp|c|py|java|rs|go|js)$/",
+					"group": "navigation"
+				}
+			],
+			"editor/title": [
+				{
+					"command": "cpPilot.submit",
+					"when": "cpPilot.canSubmit",
+					"group": "navigation"
+				}
+			],
+			"view/title": [
+				{
+					"command": "cpPilot.cses.searchProblems",
+					"when": "view == cpPilot.csesProblems",
+					"group": "navigation@1"
+				},
+				{
+					"command": "cpPilot.cses.clearSearch",
+					"when": "view == cpPilot.csesProblems && cpPilot.cses.searching",
+					"group": "navigation@2"
+				},
+				{
+					"command": "cpPilot.cses.hideSolved",
+					"when": "view == cpPilot.csesProblems && !cpPilot.cses.hidingSolved",
+					"group": "navigation@3"
+				},
+				{
+					"command": "cpPilot.cses.showSolved",
+					"when": "view == cpPilot.csesProblems && cpPilot.cses.hidingSolved",
+					"group": "navigation@3"
+				},
+				{
+					"command": "cpPilot.cses.refreshProblems",
+					"when": "view == cpPilot.csesProblems",
+					"group": "navigation@4"
+				}
+			],
+			"commandPalette": [
+				{
+					"command": "cpPilot.cses.openProblem",
+					"when": "false"
+				},
+				{
+					"command": "cpPilot.cses.clearSearch",
+					"when": "cpPilot.cses.searching"
+				},
+				{
+					"command": "cpPilot.submit",
+					"when": "cpPilot.canSubmit"
+				},
+				{
+					"command": "cpPilot.cses.logout",
+					"when": "cpPilot.csesLoggedIn"
+				}
+			]
+		},
+		"configuration": {
+			"title": "CF Pilot",
+			"properties": {
+				"cpPilot.companionPort": {
+					"type": "number",
+					"default": 27121,
+					"minimum": 1,
+					"maximum": 65535,
+					"markdownDescription": "Port to receive problems from the Competitive Companion browser extension. `27121` works out of the box."
+				},
+				"cpPilot.defaultLanguage": {
+					"type": "string",
+					"default": "cpp",
+					"enum": [
+						"cpp",
+						"c",
+						"python",
+						"java",
+						"rust",
+						"go",
+						"js"
+					],
+					"description": "Language used for the solution file created when a problem is imported."
+				},
+				"cpPilot.templateFile": {
+					"type": "string",
+					"default": "",
+					"description": "Absolute path to a template file whose contents are copied into newly created solution files."
+				},
+				"cpPilot.codeforces.handle": {
+					"type": "string",
+					"default": "Baku_13",
+					"description": "Codeforces handle used to check Accepted submissions when organizing problems into rating folders."
+				},
+				"cpPilot.codeforces.autoOrganizeByRating": {
+					"type": "boolean",
+					"default": true,
+					"description": "Automatically organize Codeforces solutions into rating folders (800/, 900/, ..., Unrated/)."
+				},
+				"cpPilot.codeforces.requireAcceptedToOrganize": {
+					"type": "boolean",
+					"default": true,
+					"description": "Only move root Codeforces solution files into rating folders after they are Accepted on Codeforces."
+				},
+				"cpPilot.ai.enabled": {
+					"type": "boolean",
+					"default": true,
+					"markdownDescription": "Show the AI features: **Why?** on failing tests and **Stress test** (practice/upsolving only)."
+				},
+				"cpPilot.ai.provider": {
+					"type": "string",
+					"default": "auto",
+					"enum": [
+						"auto",
+						"copilot",
+						"claude"
+					],
+					"description": "Which AI the AI features use."
+				},
+				"cpPilot.ai.claudeModel": {
+					"type": "string",
+					"default": "claude-sonnet-5-5",
+					"description": "Claude model used with your API key."
+				},
+				"cpPilot.ai.copilotModelFamily": {
+					"type": "string",
+					"default": "",
+					"description": "Preferred Copilot model family."
+				},
+				"cpPilot.ai.stressIterations": {
+					"type": "integer",
+					"default": 300,
+					"minimum": 10,
+					"maximum": 5000,
+					"description": "How many random tests a stress test runs."
+				},
+				"cpPilot.openContestProblems": {
+					"type": "string",
+					"default": "all",
+					"enum": [
+						"all",
+						"first"
+					],
+					"description": "What to open when importing a whole contest from Competitive Companion."
+				},
+				"cpPilot.codeforces.languageIds": {
+					"type": "object",
+					"default": {},
+					"description": "Codeforces compiler id used for one-click submit through cph-submit, per file type."
+				},
+				"cpPilot.cses.languages": {
+					"type": "object",
+					"default": {},
+					"description": "Language sent to CSES per file type."
+				},
+				"cpPilot.languageCommands": {
+					"type": "object",
+					"default": {},
+					"description": "Override compile/run commands per language."
+				}
+			}
+		}
+	}
+}
