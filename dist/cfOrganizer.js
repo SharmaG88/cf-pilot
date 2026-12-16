@@ -543,6 +543,9 @@ function registerCodeforcesOrganizer(context) {
       void triggerOrganize();
     }
   }, 20000);
+  if (typeof pollTimer.unref === "function") {
+    pollTimer.unref();
+  }
 
   context.subscriptions.push({
     dispose: () => {
