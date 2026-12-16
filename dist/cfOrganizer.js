@@ -68,10 +68,49 @@ async function readJsonSafe(filePath) {
   }
 }
 
+function sanitizeProblemFilename(index, name, ext) {
+  const cleanName = String(name || "Problem")
+    .trim()
+    .replace(/[^A-Za-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "") || "Problem";
+  return `${index}_${cleanName}.${ext}`;
+}
+
+function parseCodeforcesInput(raw) {
+  const text = String(raw || "").trim();
+  const fromUrl = parseCodeforcesUrl(text);
+  if (fromUrl) return fromUrl;
+  const compact = /^(\d{1,5})\s*[/\- ]?\s*([A-Za-z]\d?)$/.exec(text);
+  if (compact) {
+    return { contestId: compact[1], index: compact[2].toUpperCase() };
+  }
+  return null;
+}
+
+const LANG_EXT = {
+  cpp: "cpp",
+  c: "c",
+  python: "py",
+  java: "java",
+  rust: "rs",
+  go: "go",
+  js: "js"
+};
+
+function buildDefaultTemplate(lang, title, url) {
+  if (lang === "cpp") {
+    return `// ${title}\n// ${url}\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    return 0;\n}\n`;
+  }
+  if (lang === "python") {
+    return `# ${title}\n# ${url}\nimport sys\n\ndef solve():\n    input = sys.stdin.readline\n    pass\n\nif __name__ == "__main__":\n    solve()\n`;
+  }
+  return `// ${title}\n// ${url}\n`;
+}
+
 async function loadRatingsIndex(storageDir, force = false) {
   const cachePath = path.join(storageDir, "cf-ratings-cache.json");
   let cached = await readJsonSafe(cachePath);
-  const fresh = cached && typeof cached.fetchedAt === "number" && Date.now() - cached.fetchedAt < RATINGS_TTL_MS;
+  const fresh = cached && cached.nameByKey && typeof cached.fetchedAt === "number" && Date.now() - cached.fetchedAt < RATINGS_TTL_MS;
 
   if (!fresh || force) {
     try {
@@ -79,18 +118,20 @@ async function loadRatingsIndex(storageDir, force = false) {
       if (payload?.status === "OK" && Array.isArray(payload.result?.problems)) {
         const byKey = {};
         const byName = {};
+        const nameByKey = {};
         for (const p of payload.result.problems) {
           if (!p.contestId || !p.index) continue;
           const key = `${p.contestId}/${String(p.index).toUpperCase()}`;
           const rating = p.rating ? String(p.rating) : "Unrated";
           byKey[key] = rating;
+          nameByKey[key] = p.name || `${p.contestId}${p.index}`;
           const norm = normalizeName(p.name);
           if (norm) {
             if (!byName[norm]) byName[norm] = [];
             byName[norm].push(key);
           }
         }
-        cached = { fetchedAt: Date.now(), byKey, byName };
+        cached = { fetchedAt: Date.now(), byKey, byName, nameByKey };
         await fsp.mkdir(storageDir, { recursive: true });
         await fsp.writeFile(cachePath, JSON.stringify(cached), "utf8");
       }
@@ -330,12 +371,30 @@ function registerCodeforcesOrganizer(context) {
   let debounceTimer = null;
   let pollTimer = null;
   let running = false;
+  const storageDir = context.globalStorageUri.fsPath;
+
+  const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 49);
+  statusBar.command = "cpPilot.codeforces.organizeNow";
+  statusBar.tooltip = "Organize Codeforces solutions by rating and refresh Accepted count";
+
+  const refreshStatusBar = async (forceAccepted = false) => {
+    const handle = String(vscode.workspace.getConfiguration("cpPilot.codeforces").get("handle", "Baku_13") || "").trim();
+    if (!handle) {
+      statusBar.text = "$(code) CF: No Handle";
+      statusBar.show();
+      return;
+    }
+    const accepted = await loadAcceptedSet(storageDir, handle, forceAccepted);
+    statusBar.text = `$(code) CF: ${handle} (${accepted.size} AC)`;
+    statusBar.show();
+  };
 
   const triggerOrganize = async (opts = {}) => {
     if (running) return;
     running = true;
     try {
       await organizeWorkspace(context, opts);
+      await refreshStatusBar(Boolean(opts.force));
     } finally {
       running = false;
     }
@@ -350,13 +409,114 @@ function registerCodeforcesOrganizer(context) {
     }, delayMs);
   };
 
+  async function openActiveCodeforcesProblem() {
+    const editor = vscode.window.activeTextEditor;
+    const rootDir = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    if (!editor || editor.document.uri.scheme !== "file" || !rootDir) {
+      vscode.window.showWarningMessage("CF Pilot: open a Codeforces solution file first.");
+      return;
+    }
+    const fileName = path.basename(editor.document.uri.fsPath);
+    const metaByFile = await collectMetadataUrls(rootDir);
+    let parsed = parseCodeforcesUrl(metaByFile.get(fileName));
+    if (!parsed) {
+      const ratings = await loadRatingsIndex(storageDir, false);
+      const stem = path.basename(fileName, path.extname(fileName));
+      const guess = normalizeName(stem.replace(/^[A-Za-z]\d?_/, ""));
+      const matches = ratings?.byName?.[guess];
+      if (Array.isArray(matches) && matches.length > 0) {
+        const [contestId, index] = matches[0].split("/");
+        parsed = { contestId, index };
+      }
+    }
+    if (!parsed) {
+      vscode.window.showWarningMessage(`CF Pilot: could not identify Codeforces URL for "${fileName}".`);
+      return;
+    }
+    const url = `https://codeforces.com/problemset/problem/${parsed.contestId}/${parsed.index}`;
+    await vscode.env.openExternal(vscode.Uri.parse(url));
+  }
+
+  async function createCodeforcesProblem() {
+    const rootDir = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    if (!rootDir) {
+      vscode.window.showErrorMessage("CF Pilot: open a workspace folder first.");
+      return;
+    }
+    const raw = await vscode.window.showInputBox({
+      prompt: "Enter Codeforces Problem ID or URL",
+      placeHolder: "e.g. 1954A or https://codeforces.com/problemset/problem/1954/A"
+    });
+    const parsed = parseCodeforcesInput(raw);
+    if (!parsed) {
+      if (raw !== undefined) {
+        vscode.window.showWarningMessage("CF Pilot: invalid Codeforces ID or URL (try e.g. 1954A).");
+      }
+      return;
+    }
+
+    const ratings = await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: `CF Pilot: looking up ${parsed.contestId}${parsed.index}...` },
+      () => loadRatingsIndex(storageDir, false)
+    );
+    const key = `${parsed.contestId}/${parsed.index}`;
+    const problemName = ratings?.nameByKey?.[key] || `Problem ${parsed.index}`;
+    const url = `https://codeforces.com/problemset/problem/${parsed.contestId}/${parsed.index}`;
+
+    const baseCfg = vscode.workspace.getConfiguration("cpPilot");
+    const lang = String(baseCfg.get("defaultLanguage", "cpp") || "cpp");
+    const ext = LANG_EXT[lang] || "cpp";
+    const templatePath = String(baseCfg.get("templateFile", "") || "").trim();
+
+    const fileName = sanitizeProblemFilename(parsed.index, problemName, ext);
+    const filePath = path.join(rootDir, fileName);
+
+    let exists = false;
+    try {
+      await fsp.access(filePath);
+      exists = true;
+    } catch {
+      exists = false;
+    }
+
+    if (!exists) {
+      let content = "";
+      if (templatePath && fs.existsSync(templatePath)) {
+        content = await fsp.readFile(templatePath, "utf8").catch(() => "");
+      }
+      if (!content) {
+        content = buildDefaultTemplate(lang, `${parsed.contestId}${parsed.index} - ${problemName}`, url);
+      }
+      await fsp.writeFile(filePath, content, "utf8");
+    }
+
+    const metaDir = path.join(rootDir, ".cp-pilot");
+    await fsp.mkdir(metaDir, { recursive: true });
+    const metaFile = path.join(metaDir, `${fileName}.json`);
+    try {
+      await fsp.access(metaFile);
+    } catch {
+      await fsp.writeFile(
+        metaFile,
+        JSON.stringify({ name: problemName, url, tests: [], memoryLimit: 256, timeLimit: 2000 }, null, 2),
+        "utf8"
+      );
+    }
+
+    const doc = await vscode.workspace.openTextDocument(filePath);
+    await vscode.window.showTextDocument(doc, vscode.ViewColumn.One);
+  }
+
   context.subscriptions.push(
+    statusBar,
     vscode.commands.registerCommand("cpPilot.codeforces.organizeNow", async () => {
       await vscode.window.withProgress(
         { location: vscode.ProgressLocation.Notification, title: "CF Pilot: organizing Codeforces problems by rating..." },
         () => triggerOrganize({ force: true, interactive: true })
       );
     }),
+    vscode.commands.registerCommand("cpPilot.codeforces.openProblem", () => openActiveCodeforcesProblem()),
+    vscode.commands.registerCommand("cpPilot.codeforces.newProblem", () => createCodeforcesProblem()),
     vscode.workspace.onDidSaveTextDocument((doc) => {
       if (doc.uri.scheme !== "file") return;
       const rootDir = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -366,6 +526,8 @@ function registerCodeforcesOrganizer(context) {
       }
     })
   );
+
+  void refreshStatusBar(false);
 
   // Initial pass if autoOrganizeByRating is enabled
   if (vscode.workspace.getConfiguration("cpPilot.codeforces").get("autoOrganizeByRating", true)) {
@@ -390,4 +552,9 @@ function registerCodeforcesOrganizer(context) {
   });
 }
 
-module.exports = { registerCodeforcesOrganizer, organizeWorkspace };
+module.exports = {
+  registerCodeforcesOrganizer,
+  organizeWorkspace,
+  parseCodeforcesInput,
+  sanitizeProblemFilename
+};

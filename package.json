@@ -2,7 +2,7 @@
 	"name": "cf-pilot",
 	"displayName": "CF Pilot",
 	"description": "Custom competitive programming extension for Antigravity IDE & VS Code: Competitive Companion import, local judge, Codeforces & CSES submit, root .cp-pilot lookup, and automatic rating-folder organization (800/..Unrated/).",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"preview": false,
 	"publisher": "SharmaG88",
 	"author": {
@@ -107,6 +107,18 @@
 				"icon": "$(folder-library)"
 			},
 			{
+				"command": "cpPilot.codeforces.openProblem",
+				"title": "Open Problem on Codeforces",
+				"category": "CF Pilot",
+				"icon": "$(link-external)"
+			},
+			{
+				"command": "cpPilot.codeforces.newProblem",
+				"title": "New Codeforces Problem (ID or URL)",
+				"category": "CF Pilot",
+				"icon": "$(new-file)"
+			},
+			{
 				"command": "cpPilot.cses.login",
 				"title": "Log In to CSES",
 				"category": "CF Pilot"
@@ -193,7 +205,12 @@
 				{
 					"command": "cpPilot.submit",
 					"when": "cpPilot.canSubmit",
-					"group": "navigation"
+					"group": "navigation@1"
+				},
+				{
+					"command": "cpPilot.codeforces.openProblem",
+					"when": "resourceExtname =~ /^\\.(cpp|c|py|java|rs|go|js)$/",
+					"group": "navigation@2"
 				}
 			],
 			"view/title": [

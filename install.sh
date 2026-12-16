@@ -2,7 +2,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VSIX_PATH="$SCRIPT_DIR/cf-pilot-1.0.0.vsix"
+VERSION=$(node -pe "require('$SCRIPT_DIR/package.json').version" 2>/dev/null || echo "1.1.0")
+VSIX_PATH="$SCRIPT_DIR/cf-pilot-$VERSION.vsix"
 INSTALLED=0
 
 for cli in antigravity-ide antigravity code; do

@@ -8,6 +8,7 @@ Custom competitive programming extension for **Antigravity IDE** & **VS Code**, 
 - **Local Judge (`Ctrl+Alt+R`):** Runs C++, C, Python, Java, Rust, Go, and JavaScript solutions locally with `AC`, `WA`, `TLE`, `RE`, and compile error reporting.
 - **Built-in Codeforces Rating Organizer:** Automatically organizes Accepted Codeforces solutions for handle `Baku_13` (`cpPilot.codeforces.handle`) into `800/`, `900/`, `1000/`, ..., `Unrated/` folders—no external PowerShell watcher needed on other devices. Also runnable anytime via **CF Pilot: Organize Codeforces by Rating**.
 - **Root `.cp-pilot/` Metadata Lookup:** Continues finding `.cp-pilot/<file>.json` test cases even after solution files move into rating subfolders (`800/`, `900/`, etc.).
+- **Open Problem & Quick Create:** Click the Open in Browser button on any active Codeforces file, or run **CF Pilot: New Codeforces Problem (ID or URL)** (e.g. `1954A`) to generate a templated file with `.cp-pilot/` metadata and live handle status counter (`CF: Baku_13`).
 - **One-Click Submit:** Integrates with [cph-submit](https://github.com/agrawal-d/cph-submit) for Codeforces, plus CSES, AtCoder, CodeChef, and USACO support.
 
 ## Install on Any Device
@@ -26,7 +27,7 @@ cd cf-pilot
 chmod +x install.sh && ./install.sh
 ```
 
-Or install `cf-pilot-1.0.0.vsix` directly via **Extensions -> `...` -> Install from VSIX...**.
+Or install `cf-pilot-1.1.0.vsix` directly via **Extensions -> `...` -> Install from VSIX...**.
 
 ## Rebuild `.vsix` (Windows)
 ```powershell

@@ -1,5 +1,6 @@
 $ErrorActionPreference = "Stop"
-$VsixPath = Join-Path $PSScriptRoot "cf-pilot-1.0.0.vsix"
+$Pkg = Get-Content (Join-Path $PSScriptRoot "package.json") -Raw | ConvertFrom-Json
+$VsixPath = Join-Path $PSScriptRoot "$($Pkg.name)-$($Pkg.version).vsix"
 
 if (-not (Test-Path $VsixPath)) {
   Write-Host "VSIX not found locally, building it first..."
