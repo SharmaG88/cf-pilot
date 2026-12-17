@@ -127,6 +127,7 @@
         state.cses ? 'Submit to CSES and follow the verdict here' : `Submit on ${state.browserSubmit}`,
       ),
       stressBtn: button('Stress', 'beaker', () => post('stress'), 'secondary', 'Stress test: compare with a brute force on random small tests (AI)'),
+      descriptionBtn: button('Description', 'book', () => post('showDescription'), 'secondary', 'Show problem description & sample tests'),
       account: h('div', { class: 'account muted' }),
       summary: h('div', { class: 'summary' }),
       compile: h('div', { class: 'notice' }),
@@ -138,6 +139,7 @@
 
     const toolbar = [header.runAll, header.stop];
     if (state.cses || state.browserSubmit) toolbar.push(header.submit);
+    toolbar.push(header.descriptionBtn);
     if (state.ai) toolbar.push(header.stressBtn);
 
     app.replaceChildren(
